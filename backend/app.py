@@ -7,7 +7,8 @@ from fastapi import FastAPI, HTTPException, Depends, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from preprocess import steps, clean
+from preprocess import steps
+from explain import word_scores
 
 app = FastAPI(title="SpamShield API")
 
@@ -31,15 +32,26 @@ for name, slug in [("Naive Bayes", "naive_bayes"), ("Logistic Regression", "logi
             pass
 
 # ---------- Explainability weights ----------
-terms = np.array(vec.get_feature_names_out())
+word_vec = vec.transformer_list[0][1]
+terms = np.array(word_vec.get_feature_names_out())   # sirf word features (readable)
 if hasattr(model, "coef_"):
     W = model.coef_[0]
 else:
     W = model.feature_log_prob_[1] - model.feature_log_prob_[0]
 
-order = np.argsort(W)
-TOP_SPAM = [{"term": str(terms[i]), "weight": round(float(W[i]), 3)} for i in order[-15:][::-1]]
-TOP_HAM = [{"term": str(terms[i]), "weight": round(float(W[i]), 3)} for i in order[:15]]
+PLACEHOLDERS = {"urltoken": "<link>", "moneytoken": "<money>", "phonetoken": "<phone>",
+                "codetoken": "<code>", "numtoken": "<number>"}
+
+def pretty(term):
+    for k, v in PLACEHOLDERS.items():
+        term = term.replace(stems_of[k], v)
+    return term
+
+stems_of = {k: steps(k)["stemmed"][0] for k in PLACEHOLDERS}
+Wword = W[:len(terms)]
+order = np.argsort(Wword)
+TOP_SPAM = [{"term": pretty(str(terms[i])), "weight": round(float(Wword[i]), 3)} for i in order[-15:][::-1]]
+TOP_HAM = [{"term": pretty(str(terms[i])), "weight": round(float(Wword[i]), 3)} for i in order[:15]]
 
 # ---------- Signals: message ke wo hisse jo preprocessing hata deti hai ----------
 CAPS_SKIP = {"OK", "TV", "PC", "UK", "US", "SMS", "ID", "DVD", "CD", "AM", "PM", "OMG", "LOL"}
@@ -108,17 +120,21 @@ def predict(msg: Msg):
     if not msg.text.strip():
         raise HTTPException(status_code=400, detail="Text empty hai")
     s = steps(msg.text)
-    X = vec.transform([" ".join(s["stemmed"])])
+    X = vec.transform([msg.text[:2000]])
     p_spam = float(model.predict_proba(X)[0][1])
     label = "spam" if p_spam >= msg.threshold else "ham"
 
-    row = X.tocoo()
-    contrib = [{"term": str(terms[j]), "score": round(float(W[j] * v), 4)}
-               for j, v in zip(row.col, row.data)]
+    words = word_scores(msg.text[:2000], vec, W)
+    merged = {}
+    for w in words:
+        key = w["text"].lower().strip(".,!?;:'\"()")
+        if key and w["score"]:
+            merged[key] = round(merged.get(key, 0) + w["score"], 4)
+    contrib = [{"term": k, "score": v} for k, v in merged.items()]
     contrib.sort(key=lambda c: abs(c["score"]), reverse=True)
 
     # Out-of-vocabulary: kitne words model ki vocabulary mein hain
-    vocab = vec.vocabulary_
+    vocab = word_vec.vocabulary_
     uniq = list(dict.fromkeys(s["stemmed"]))
     known = [w for w in uniq if w in vocab]
     unknown = [w for w in uniq if w not in vocab]
@@ -142,6 +158,8 @@ def predict(msg: Msg):
             "spam_probability": round(p_spam * 100, 2),
             "steps": s,
             "explanation": contrib[:10],
+            "words": words,
+            "short": len(msg.text.split()) < 3,
             "signals": signals(msg.text),
             "vocab": {"known": len(known), "total": len(uniq),
                       "known_ratio": round(ratio * 100, 1), "unknown": unknown[:10]},
@@ -150,8 +168,7 @@ def predict(msg: Msg):
 @app.post("/predict-batch", dependencies=[Depends(limiter("batch", 10, 60))])
 def predict_batch(b: Batch):
     texts = [t.strip()[:2000] for t in b.texts]
-    cleaned = [clean(t) for t in texts]
-    probs = model.predict_proba(vec.transform(cleaned))[:, 1]
+    probs = model.predict_proba(vec.transform(texts))[:, 1]
     results = []
     for t, p in zip(texts, probs):
         label = "spam" if p >= b.threshold else "ham"

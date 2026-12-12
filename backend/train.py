@@ -1,8 +1,8 @@
-import json, os, re, joblib
+import html, json, os, re, joblib
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.pipeline import make_pipeline
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
@@ -10,23 +10,40 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (accuracy_score, precision_score, recall_score,
                              f1_score, confusion_matrix, roc_curve, roc_auc_score)
-from preprocess import clean
+from preprocess import build_features
 
-# 1. Data
-df = pd.read_csv("data/SMSSpamCollection", sep="\t", names=["label", "text"])
+# 1. Data (quoting=3: warna quote wale messages aapas mein jur jate hain)
+df = pd.read_csv("data/SMSSpamCollection", sep="\t", names=["label", "text"], quoting=3)
+df["text"] = df["text"].apply(html.unescape)
+raw_rows = len(df)
+df = df.drop_duplicates("text")          # duplicate train aur test dono mein na jayen
 df["y"] = (df["label"] == "spam").astype(int)
-df["clean"] = df["text"].apply(clean)
 
 # 2. Split (stratified, wahi seed)
 X_tr, X_te, y_tr, y_te = train_test_split(
-    df["clean"], df["y"], test_size=0.2, stratify=df["y"], random_state=42)
+    df["text"], df["y"], test_size=0.2, stratify=df["y"], random_state=42)
+X_tr, y_tr = list(X_tr), list(y_tr)
 
-# 3. TF-IDF (fit sirf train pe)
-vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2)
+# 2b. Optional: apna Roman Urdu data (data/roman_urdu.tsv: label<TAB>message)
+ru = None
+if os.path.exists("data/roman_urdu.tsv"):
+    ru = pd.read_csv("data/roman_urdu.tsv", sep="\t", names=["label", "text"], quoting=3)
+    ru = ru[ru["label"].isin(["spam", "ham"])].drop_duplicates("text")
+    ru_y = (ru["label"] == "spam").astype(int)
+    if len(ru) >= 40 and ru_y.value_counts().min() >= 10:
+        ru_tr, ru_te, ru_ytr, ru_yte = train_test_split(
+            ru["text"], ru_y, test_size=0.25, stratify=ru_y, random_state=42)
+        X_tr += list(ru_tr); y_tr += list(ru_ytr)
+    else:
+        print("Roman Urdu data kam hai (kam az kam 40 rows, har class 10). Skip.")
+        ru = None
+
+# 3. Features (fit sirf train pe)
+vec = build_features()
 Xtr = vec.fit_transform(X_tr)
 Xte = vec.transform(X_te)
 
-# 4. Chaar models (pehle jaise)
+# 4. Chaar models
 models = {
     "Naive Bayes": MultinomialNB(),
     "Logistic Regression": LogisticRegression(max_iter=1000, class_weight="balanced"),
@@ -42,7 +59,9 @@ best_name, best_f1, best_model = None, -1, None
 trained = {}
 
 for name, m in models.items():
-    cv = cross_val_score(m, Xtr, y_tr, cv=skf, scoring="f1", n_jobs=1)
+    # Features har fold ke andar fit hote hain (leak nahi)
+    cv = cross_val_score(make_pipeline(build_features(), m), X_tr, y_tr,
+                         cv=skf, scoring="f1", n_jobs=1)
 
     m.fit(Xtr, y_tr)
     trained[name] = m
@@ -66,12 +85,12 @@ for name, m in models.items():
                   "tpr": [round(float(tpr[i]), 4) for i in idx]}
     print(name, results[name])
 
-    if name in ("Naive Bayes", "Logistic Regression") and f1 > best_f1:
+    if name == "Logistic Regression":   # explainable model hamesha deploy hoga
         best_name, best_f1, best_model = name, f1, m
 
 overall = max(results, key=lambda k: results[k]["f1"])
 
-# 5. NAYA: deployed model ke liye threshold vs precision/recall (test set par)
+# 5. Deployed model ke liye threshold vs precision/recall (test set par)
 p_best = best_model.predict_proba(Xte)[:, 1]
 y_arr = np.asarray(y_te)
 curve = []
@@ -87,12 +106,44 @@ for t in np.arange(0.10, 0.951, 0.05):
                   "precision": round(prec, 4), "recall": round(rec, 4),
                   "tp": tp, "fp": fp, "fn": fn, "tn": tn})
 
+# 5b. 95% confidence interval (bootstrap, 2000 resamples)
+rng = np.random.default_rng(42)
+pred_best = best_model.predict(Xte)
+boot = []
+for _ in range(2000):
+    i = rng.integers(0, len(y_arr), len(y_arr))
+    boot.append((f1_score(y_arr[i], pred_best[i]), recall_score(y_arr[i], pred_best[i])))
+lo, hi = np.percentile(np.array(boot), [2.5, 97.5], axis=0)
+ci = {"f1": [round(float(lo[0]), 4), round(float(hi[0]), 4)],
+      "recall": [round(float(lo[1]), 4), round(float(hi[1]), 4)]}
+print("95% CI:", ci)
+
+# 5c. Error analysis: deployed model ne test set mein kahan ghalti ki
+errors = []
+for text, truth, p in zip(X_te, y_arr, p_best):
+    if int(p >= 0.5) != truth:
+        errors.append({
+            "text": text[:300],
+            "actual": "spam" if truth == 1 else "ham",
+            "spam_probability": round(float(p) * 100, 1),
+            "words": len(text.split()),
+        })
+errors.sort(key=lambda e: abs(e["spam_probability"] - 50), reverse=True)
+print("Errors:", len(errors))
+
+ru_result = None
+if ru is not None:
+    ru_pred = best_model.predict(vec.transform(ru_te))
+    ru_result = {"test_size": len(ru_te), "f1": round(float(f1_score(ru_yte, ru_pred)), 4),
+                 "confusion_matrix": confusion_matrix(ru_yte, ru_pred).tolist()}
+    print("Roman Urdu:", ru_result)
+
 # 6. Save
 os.makedirs("model", exist_ok=True)
 joblib.dump(best_model, "model/model.pkl")
 joblib.dump(vec, "model/vectorizer.pkl")
 
-# NAYA: baaqi models "compare" feature ke liye (ye GitHub par nahi jayenge, Render build mein ban jayenge)
+# Baaqi models "compare" feature ke liye
 os.makedirs("model/extra", exist_ok=True)
 for name, m in trained.items():
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
@@ -101,6 +152,7 @@ for name, m in trained.items():
 with open("model/metrics.json", "w") as f:
     json.dump({"best_model": best_name, "overall_best": overall,
                "train_size": len(X_tr), "test_size": len(X_te),
+               "raw_rows": raw_rows, "unique_rows": len(df), "ci95": ci, "errors": errors, "roman_urdu": ru_result,
                "models": results, "roc": rocs, "threshold_curve": curve}, f, indent=2)
 
 print("Deployed model (explainable):", best_name, "| Best F1 overall:", overall)

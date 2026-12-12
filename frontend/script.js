@@ -131,19 +131,16 @@ async function predict() {
 }
 
 function highlight(text, d) {
-  const stemOf = {};
-  d.steps.no_stopwords.forEach((w, i) => { stemOf[w] = d.steps.stemmed[i]; });
-  const scoreOf = {};
-  d.explanation.forEach((e) => { if (!e.term.includes(" ")) scoreOf[e.term] = e.score; });
-  const maxAbs = Math.max(0.0001, ...d.explanation.map((e) => Math.abs(e.score)));
-
-  return text.split(/([A-Za-z]+)/).map((part) => {
-    const stem = stemOf[part.toLowerCase()];
-    const sc = stem !== undefined ? scoreOf[stem] : undefined;
-    if (sc === undefined) return esc(part);
-    const alpha = (0.18 + 0.5 * Math.min(1, Math.abs(sc) / maxAbs)).toFixed(2);
-    const color = sc > 0 ? `rgba(239,68,68,${alpha})` : `rgba(34,197,94,${alpha})`;
-    return `<mark style="background:${color}" title="${esc(stem)}: ${sc}">${esc(part)}</mark>`;
+  const words = d.words || [];
+  const maxAbs = Math.max(0.0001, ...words.map((w) => Math.abs(w.score)));
+  let k = 0;
+  return text.split(/(\s+)/).map((part) => {
+    if (!part.trim()) return esc(part);
+    const w = words[k++];
+    if (!w || Math.abs(w.score) < 0.05) return esc(part);
+    const alpha = (0.18 + 0.5 * Math.min(1, Math.abs(w.score) / maxAbs)).toFixed(2);
+    const color = w.score > 0 ? `rgba(239,68,68,${alpha})` : `rgba(34,197,94,${alpha})`;
+    return `<mark style="background:${color}" title="${w.score}">${esc(part)}</mark>`;
   }).join("");
 }
 
@@ -185,7 +182,7 @@ function signalsHtml(sg) {
   const chips = items.length
     ? items.map(([i, t]) => `<span class="sig">${i} ${esc(t)}</span>`).join("")
     : `<span class="muted">No spam-style signals found.</span>`;
-  return `<div class="step-card"><h4>Detected signals <span class="muted">(shown for information; the model itself ignores digits and symbols)</span></h4>
+  return `<div class="step-card"><h4>Detected signals <span class="muted">(links, money and number patterns are used by the model)</span></h4>
     <div class="sigs">${chips}</div></div>`;
 }
 
@@ -225,6 +222,7 @@ function render(text, d) {
     </div>
 
     ${vocabHtml(d.vocab)}
+    ${d.short ? `<div class="warn">⚠️ <b>Very short message:</b> there is little to judge, so treat this result with caution.</div>` : ""}
 
     <div class="result-actions">
       <button class="btn-ghost btn-small" id="copy-btn" type="button">📋 Copy result</button>
@@ -245,7 +243,7 @@ function render(text, d) {
     ${compareHtml(d.compare)}
 
     <div class="steps">
-      <div class="step-card"><h4>1. Tokenization</h4><div class="tokens">${tokensHtml || "<span class='muted'>No words found</span>"}</div></div>
+      <div class="step-card"><h4>1. Normalization and tokenization</h4><div class="tokens">${tokensHtml || "<span class='muted'>No words found</span>"}</div></div>
       <div class="step-card"><h4>2. Stopword removal (struck-through = removed)</h4><div class="tokens">${stopHtml || "-"}</div></div>
       <div class="step-card"><h4>3. Stemming</h4><div class="tokens">${stemHtml || "-"}</div></div>
     </div>`;
@@ -605,6 +603,20 @@ async function loadMetrics() {
         ${thrChart(d.threshold_curve)}
       </div>` : "";
 
+    const errBlock = d.errors && d.errors.length ? `
+      <div class="card-block thr-block">
+        <h3 class="ctr">Error analysis (${d.errors.length} mistakes of ${d.test_size})</h3>
+        <p class="muted ctr">Most confident mistakes first. FALSE ALARM = real message blocked, MISSED = spam let through.</p>
+        <div class="table-wrap"><table class="batch-table">
+          <tr><th style="text-align:left">Message</th><th>Actual</th><th>Spam %</th><th>Words</th></tr>
+          ${d.errors.map((e) => `<tr>
+            <td class="msg-cell" title="${esc(e.text)}">${esc(e.text.length > 90 ? e.text.slice(0, 90) + "..." : e.text)}</td>
+            <td><span class="pill ${e.actual}">${e.actual === "ham" ? "FALSE ALARM" : "MISSED"}</span></td>
+            <td>${e.spam_probability}%</td><td>${e.words}</td>
+          </tr>`).join("")}
+        </table></div>
+      </div>` : "";
+
     box.innerHTML = `
       <div class="stat-grid">
         <div class="stat"><b>${esc(deployed)}</b><span>Deployed model</span></div>
@@ -613,6 +625,8 @@ async function loadMetrics() {
         <div class="stat"><b>${d.train_size} / ${d.test_size}</b><span>Train / Test</span></div>
       </div>
 
+      ${d.ci95 ? `<p class="muted ctr">95% confidence interval: F1 ${pct(d.ci95.f1[0])} to ${pct(d.ci95.f1[1])}, recall ${pct(d.ci95.recall[0])} to ${pct(d.ci95.recall[1])}. Duplicates removed: ${d.raw_rows} to ${d.unique_rows} messages.</p>` : ""}
+
       <h3 class="ctr">Model comparison</h3>
       <div class="table-wrap">
         <table>
@@ -620,7 +634,7 @@ async function loadMetrics() {
           ${rows}
         </table>
       </div>
-      <p class="muted ctr">⭐ best F1 on test set. Deployed model is chosen for explainability (word-level coefficients).</p>
+      <p class="muted ctr">⭐ best F1 on test set. Deployed model is chosen for explainability (word-level explanations).</p>
 
       <div class="two-col">
         <div class="card-block">
@@ -633,7 +647,8 @@ async function loadMetrics() {
           <div class="cm" id="cm">${cmHtml(dm.confusion_matrix)}</div>
         </div>
       </div>
-      ${thrBlock}`;
+      ${thrBlock}
+      ${errBlock}`;
 
     $("cm-select").addEventListener("change", (e) => {
       $("cm").innerHTML = cmHtml(d.models[e.target.value].confusion_matrix);
