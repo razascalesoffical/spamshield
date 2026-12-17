@@ -24,16 +24,34 @@ X_tr, X_te, y_tr, y_te = train_test_split(
     df["text"], df["y"], test_size=0.2, stratify=df["y"], random_state=42)
 X_tr, y_tr = list(X_tr), list(y_tr)
 
-# 2b. Optional: apna Roman Urdu data (data/roman_urdu.tsv: label<TAB>message)
+# 2b. Roman Urdu / Pakistani data (data/roman_urdu.tsv: label<TAB>text<TAB>group)
+# Template wale data mein ek hi template ke messages train aur test dono mein aa jayen to score
+# jhoota behtar aata hai. Is liye poori "group" (category) test mein jati hai.
 ru = None
+ru_held = []
 if os.path.exists("data/roman_urdu.tsv"):
-    ru = pd.read_csv("data/roman_urdu.tsv", sep="\t", names=["label", "text"], quoting=3)
-    ru = ru[ru["label"].isin(["spam", "ham"])].drop_duplicates("text")
+    ru = pd.read_csv("data/roman_urdu.tsv", sep="\t", names=["label", "text", "group"], quoting=3)
+    ru = ru[ru["label"].isin(["spam", "ham"])].drop_duplicates("text").reset_index(drop=True)
+    ru["group"] = ru["group"].fillna(pd.Series(ru.index.astype(str), index=ru.index))  # group nahi to har row apna group
     ru_y = (ru["label"] == "spam").astype(int)
     if len(ru) >= 40 and ru_y.value_counts().min() >= 10:
-        ru_tr, ru_te, ru_ytr, ru_yte = train_test_split(
-            ru["text"], ru_y, test_size=0.25, stratify=ru_y, random_state=42)
-        X_tr += list(ru_tr); y_tr += list(ru_ytr)
+        gen = np.random.default_rng(42)
+        test_groups = set()
+        for lab in ("spam", "ham"):
+            groups = sorted(ru.loc[ru["label"] == lab, "group"].unique())
+            k = max(1, round(len(groups) * 0.25))
+            test_groups |= set(gen.choice(groups, size=k, replace=False))
+        is_te = ru["group"].isin(test_groups)
+        ru_tr, ru_te = ru[~is_te], ru[is_te]
+        ru_ytr, ru_yte = ru_y[~is_te], ru_y[is_te]
+        if len(ru_te) and ru_yte.nunique() == 2:
+            X_tr += list(ru_tr["text"]); y_tr += list(ru_ytr)
+            ru_te = ru_te["text"]
+            ru_held = sorted(str(g) for g in test_groups if not str(g).startswith("own|"))
+            print(f"Roman Urdu: train {len(ru_tr)}, test {len(ru_te)} (poori categories test mein)")
+        else:
+            print("Roman Urdu test set mein dono class nahi aayi. Skip.")
+            ru = None
     else:
         print("Roman Urdu data kam hai (kam az kam 40 rows, har class 10). Skip.")
         ru = None
@@ -43,7 +61,7 @@ vec = build_features()
 Xtr = vec.fit_transform(X_tr)
 Xte = vec.transform(X_te)
 
-# 4. Chaar models
+# 4. Chaar models (pehle jaise)
 models = {
     "Naive Bayes": MultinomialNB(),
     "Logistic Regression": LogisticRegression(max_iter=1000, class_weight="balanced"),
@@ -90,7 +108,7 @@ for name, m in models.items():
 
 overall = max(results, key=lambda k: results[k]["f1"])
 
-# 5. Deployed model ke liye threshold vs precision/recall (test set par)
+# 5. NAYA: deployed model ke liye threshold vs precision/recall (test set par)
 p_best = best_model.predict_proba(Xte)[:, 1]
 y_arr = np.asarray(y_te)
 curve = []
@@ -135,6 +153,7 @@ ru_result = None
 if ru is not None:
     ru_pred = best_model.predict(vec.transform(ru_te))
     ru_result = {"test_size": len(ru_te), "f1": round(float(f1_score(ru_yte, ru_pred)), 4),
+                 "held_out_groups": ru_held,
                  "confusion_matrix": confusion_matrix(ru_yte, ru_pred).tolist()}
     print("Roman Urdu:", ru_result)
 
@@ -143,7 +162,7 @@ os.makedirs("model", exist_ok=True)
 joblib.dump(best_model, "model/model.pkl")
 joblib.dump(vec, "model/vectorizer.pkl")
 
-# Baaqi models "compare" feature ke liye
+# NAYA: baaqi models "compare" feature ke liye (ye GitHub par nahi jayenge, Render build mein ban jayenge)
 os.makedirs("model/extra", exist_ok=True)
 for name, m in trained.items():
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")

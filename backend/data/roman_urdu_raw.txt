@@ -1,0 +1,84 @@
+h: bhai paise kal de dunga, abhi ATM se nikalne hain 2000
+h: yaar mujhe 500 rupay udhaar chahiye bus ke liye
+h: assalamualaikum, kal ka assignment submit ho gaya?
+h: 5 baje library mein milte hain
+h: mama ne kaha shaam ko 7 baje ghar aa jao
+h: kitne paise hue? mein Easypaisa kar deta hun
+h: tum ne 1500 wali kitab le li?
+h: kal exam 9 baje hai room 14 mein
+h: mene 3000 bhej diye check kar lo
+h: raste mein hun 10 minute mein pohanch jaunga
+h: lunch ka bill 850 hua, sab 200 200 de do
+h: Jumma ke baad cricket khelte hain ground par
+h: aaj class cancel hai sir ne bola
+h: tumhara parcel aaj 4 baje tak aa jayega
+h: Your OTP for login is 745219. Do not share it with anyone.
+h: Aap ka code 3381 hai, yeh 5 minute mein expire ho jaye ga
+h: Aap ke account mein 25000 rupay jama hue hain. Shukriya
+h: Aap ki fees 45000 ka challan generate ho gaya hai, last date 20 Jan hai
+h: Your order has been delivered. Thank you for shopping with us
+h: Aap ka internet package kal expire ho jaye ga
+h: Rider aap ke qareeb hai, 2 minute mein pohanch jaye ga
+h: bhai 2 ghante baad call karta hun, abhi meeting mein hun
+h: Eid mubarak! Allah aap ki duain qabool kare
+h: salary aa gai? 60000 ka sunna tha
+h: wifi ka bill 2500 aaya hai is mahine
+s: Congratulations! Aap ne 1 lakh ka prize jeeta hai. Claim karne ke liye link par click karein
+s: Aap ka JazzCash account band ho raha hai. Foran apna PIN is link par update karein
+s: Sirf 20 rupay mein 5GB data! Abhi *123# dial karein, offer sirf aaj tak
+s: BISP se 25000 rupay ka grant aap ke naam hai. CNIC aur PIN bhej kar hasil karein
+s: Aap ka SIM block ho jaye ga. Verification ke liye is number par call karein
+s: Ghar baithe din ke 5000 kamayein, WhatsApp karein abhi
+s: Zong offer: 1 rupay mein 10GB internet, activate karne ke liye *555# dial karein
+s: Aap ka Easypaisa account suspend hai. Link par login karke unlock karein
+s: Loan sirf 5 minute mein, koi guarantee nahi, abhi apply karein
+s: Telenor ka khaas offer! Sirf aaj 50 rupay mein unlimited calls, abhi *777# dial karein
+h: Aap ke account se 1,250 rupay kat gaye hain. Baqi balance 8,400 hai.
+h: Aap ke account mein 32,000 rupay transfer hue hain. Shukriya.
+h: Aap ki tankhwah 58,000 rupay aap ke account mein jama kar di gayi hai.
+h: Aap ka bijli ka bill 4,120 rupay hai, aakhri tareekh 22 hai.
+h: Gas bill 1,870 rupay jama ho gaya hai. Shukriya.
+h: Aap ke account se 3,500 rupay ATM se nikale gaye. Agar aap ne nahi kiye to bank se rabta karein.
+h: Aap ke income tax ke 12,000 rupay kaat liye gaye hain, tafseel statement mein hai.
+h: Aap ke bank account mein cheque ke 75,000 rupay jama ho gaye hain.
+h: Aap ke mobile wallet mein 5,000 rupay mausool hue hain.
+h: Aap ke account se 650 rupay mobile load ke kat gaye hain.
+h: Pani ka bill 780 rupay hai, 10 tareekh tak jama karwayein.
+h: Aap ki gaari ka challan 2,000 rupay hai, last date 30 hai.
+h: Aap ke ghar ka kiraya 25,000 rupay aaj jama hua.
+h: Aap ki scholarship ke 15,000 rupay account mein bhej diye gaye hain.
+h: Aap ka internet bill 3,000 rupay jama ho gaya hai.
+h: Aap ke card se 4,999 rupay ki online shopping hui hai. Agar yeh aap ne ki to koi action nahi chahiye.
+h: Aap ki EMI 9,500 rupay is mahine ki kat gayi hai.
+h: Aap ke account mein pension ke 40,000 rupay aa gaye hain.
+h: Aap ka order 2,300 rupay ka confirm ho gaya hai, kal tak deliver hoga.
+h: Aap ki policy ka premium 6,000 rupay mausool ho gaya hai.
+h: yaar salary mein 45000 aaye hain, ab party do
+h: bijli ka bill 5000 aaya hai, is dafa bohat zyada hai
+h: abu ne 10000 bheje hain fees ke liye
+h: tumne bank se paise nikal liye? mujhe 3000 chahiye the
+h: kiraya 18000 hai, bata dena kab dena hai
+h: bhai account mein 20000 aa gaye? check kar lena
+h: mene tax ka 8000 bhar diya hai
+h: kal bijli wale aayenge, meter check karna hai
+h: paise transfer kar diye, screenshot bhej raha hun
+h: ammi ne kaha bill jama kar do, 3200 ka hai
+h: bhai udhaar 1500 wapas kar dunga jumma ko
+h: fees ka challan 28000 ka hai, kal bank jana hai
+h: tum ne cheque jama kar diya? paise kab aayenge
+h: is mahine ka rashan 12000 ka aaya
+h: dukan ka hisaab 6500 bana hai
+h: meeting 3 baje hai, report tayyar rakhna
+h: assignment ki last date 25 hai, mat bhoolna
+h: abhi ghar pohancha hun, khana kha ke call karta hun
+h: kal match 7 baje hai, jaldi aa jana
+h: sir ne kaha lab report kal tak jama karni hai
+h: aaj raat dawat hai, tum bhi aa jao
+s: Aap ke account mein ghalti se 25,000 rupay aa gaye hain. Meherbani karke wapas bhej dein, is number par rabta karein.
+s: Mujhe ghalti se aap ko 15000 bhejne ka message chala gaya, please wapas transfer kar dein warna masla ho ga.
+s: FBR ki taraf se notice: aap ka account freeze ho jaye ga. Abhi link par tax jama karwayein.
+s: FBR ne aap ka NTN block kar diya hai. Foran is number par call karke verify karein.
+s: Aap ka account freeze karne ka order aa gaya hai. Bachne ke liye abhi PIN bhejein.
+s: Aap ne 50,000 ka inaam jeeta hai! Link par click karke CNIC bhejein.
+s: Aap ki SIM 24 ghante mein band ho jaye gi. Abhi biometric verification karwayein.
+s: Naukri ke liye apply karein, 80,000 mahana tankhwah, abhi apni details bhejein.
