@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="icons/icon48.png" class="logo" alt="">
+    <div>
+      <h1>SpamShield</h1>
+      <p class="tag">AI spam checker · English + Roman Urdu</p>
+    </div>
+    <span id="srv" class="srv" title="Server status"></span>
+  </header>
+
+  <div class="field">
+    <textarea id="text" maxlength="2000" placeholder="Paste a message here..."></textarea>
+    <span id="count" class="count">0 / 2000</span>
+  </div>
+
+  <div class="chips">
+    <button class="chip" data-t="WINNER!! You have won a free prize. Call 0900 now to claim your cash reward!">Prize scam</button>
+    <button class="chip" data-t="Aap ka JazzCash account band ho raha hai. Foran apna PIN is link par update karein">Account scam</button>
+    <button class="chip" data-t="bhai kal class kitne baje hai">Normal chat</button>
+  </div>
+
+  <div class="row">
+    <button id="check" class="btn">Check message</button>
+    <button id="clear" class="btn-ghost" title="Clear">Clear</button>
+  </div>
+
+  <section id="result" class="result" hidden>
+    <div class="verdict">
+      <span id="vicon" class="vicon"></span>
+      <div class="vtext">
+        <div id="vtitle" class="vtitle"></div>
+        <div id="vsub" class="vsub"></div>
+      </div>
+      <div id="vpct" class="vpct"></div>
+    </div>
+    <div class="meter"><div id="bar" class="bar"></div><i class="mid"></i></div>
+    <div class="meter-labels"><span>Safe</span><span>Spam</span></div>
+    <div id="kw" class="kw"></div>
+    <div id="note" class="note"></div>
+  </section>
+
+  <footer>Text is sent to the SpamShield server for analysis and is not stored. Roman Urdu support is early-stage.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
