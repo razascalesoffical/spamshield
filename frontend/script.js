@@ -49,13 +49,17 @@ const EXAMPLES = [
     ["I won the match today! Call me when you are free, I will tell you everything", "ham"],
     ["Your appointment is confirmed for 5 pm tomorrow. Please bring your ID card", "ham"],
     ["Congratulations, you are selected for an interview", "tricky"] ] },
-  { group: "Roman Urdu (outside the training data)", items: [
+  { group: "Roman Urdu (early-stage support)", items: [
     ["aap ne inam jeeta hai abhi call karo", "limit"],
-    ["kal class kitne baje hai", "limit"] ] }
+    ["kal class kitne baje hai", "limit"] ] },
+  { group: "Link and script checks", items: [
+    ["Aap ka JazzCash account band ho raha hai. Foran update karein http://jazzcash-verify.xyz/login", "link"],
+    ["Your parcel is held. Pay the fee here: bit.ly/3abcXyz", "link"],
+    ["एक ट्रेंडिंग फ़ॉन्ट का उपयोग करके अपनी तस्वीरों को एडिट करें", "script"] ] }
 ];
 
 function renderExamples() {
-  const lbl = { spam: "expected: spam", ham: "expected: ham", tricky: "borderline", limit: "limitation demo" };
+  const lbl = { spam: "expected: spam", ham: "expected: ham", tricky: "borderline", limit: "early-stage", link: "link checker demo", script: "unsupported demo" };
   $("examples-body").innerHTML = EXAMPLES.map((g) => `
     <div class="ex-group"><h4>${esc(g.group)}</h4>
       ${g.items.map(([t, k]) => `
@@ -203,8 +207,42 @@ function compareHtml(list) {
     <div class="cmp-grid">${cards}</div><p class="muted cmp-sum">${summary}</p></div>`;
 }
 
+/* ---------------- Verdict states (spam / ham / not sure / careful / unsupported) ---------------- */
+function verdictOf(d) {
+  const p = Math.round(d.spam_probability);
+  const risky = d.links && d.links.risk === "high";
+  if (d.unsupported_script) {
+    return { cls: "unsure", icon: "🌐", title: "UNSUPPORTED SCRIPT", tag: "UNSUPPORTED", skipModel: true,
+      sub: `${d.unsupported_script} is not supported. SpamShield understands English and Roman Urdu only.` };
+  }
+  if (risky && (d.label !== "spam" || d.uncertain)) {
+    return { cls: "unsure", icon: "⚠️", title: "BE CAREFUL", tag: "CAREFUL",
+      sub: `The model says ${p}% spam, but this message contains a risky link.` };
+  }
+  if (d.uncertain) {
+    return { cls: "unsure", icon: "🤔", title: "NOT SURE", tag: "NOT SURE",
+      sub: `Close call: ${p}% spam (threshold ${Math.round(d.threshold * 100)}%). Please check it manually.` };
+  }
+  const spam = d.label === "spam";
+  return { cls: spam ? "spam" : "ham", icon: spam ? "🚫" : "✅", title: spam ? "SPAM" : "HAM (safe)",
+    tag: spam ? "SPAM" : "HAM", sub: `Confidence: ${d.confidence}%` };
+}
+
+function linksHtml(l) {
+  if (!l || !l.items || !l.items.length) return "";
+  const high = l.risk === "high";
+  const rows = l.items.map((i) => `
+    <div class="link-item">
+      <div class="link-host">🔗 ${esc(i.host)}</div>
+      <ul>${i.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+    </div>`).join("");
+  return `<div class="warn link-warn ${high ? "high" : ""}">⚠️ <b>${high ? "Suspicious link detected" : "Link to be careful with"}</b>
+    <span class="muted">(found by rules, not by the model)</span>${rows}</div>`;
+}
+
 function render(text, d) {
   const isSpam = d.label === "spam";
+  const v = verdictOf(d);
   const kept = new Set(d.steps.no_stopwords);
   const tokensHtml = d.steps.tokens.map((t) => `<span class="tok">${esc(t)}</span>`).join("");
   const stopHtml = d.steps.tokens
@@ -212,28 +250,29 @@ function render(text, d) {
   const stemHtml = d.steps.stemmed.map((t) => `<span class="tok">${esc(t)}</span>`).join("");
 
   $("result").innerHTML = `
-    <div class="verdict ${isSpam ? "spam" : "ham"}">
+    <div class="verdict ${v.cls}">
       <div class="verdict-top">
-        <div class="verdict-icon">${isSpam ? "🚫" : "✅"}</div>
-        <div><h2>${isSpam ? "SPAM" : "HAM (safe)"}</h2><p>Confidence: ${d.confidence}%</p></div>
+        <div class="verdict-icon">${v.icon}</div>
+        <div><h2>${v.title}</h2><p>${esc(v.sub)}</p></div>
       </div>
-      <div class="meter"><div class="meter-fill" id="meter"></div></div>
-      <div class="meter-label"><span>Spam probability (threshold ${Math.round(d.threshold * 100)}%)</span><span>${d.spam_probability}%</span></div>
+      ${v.skipModel ? "" : `<div class="meter"><div class="meter-fill" id="meter"></div></div>
+      <div class="meter-label"><span>Spam probability (threshold ${Math.round(d.threshold * 100)}%)</span><span>${d.spam_probability}%</span></div>`}
     </div>
 
-    ${vocabHtml(d.vocab)}
-    ${d.short ? `<div class="warn">⚠️ <b>Very short message:</b> there is little to judge, so treat this result with caution.</div>` : ""}
+    ${linksHtml(d.links)}
+    ${v.skipModel ? "" : vocabHtml(d.vocab)}
+    ${!v.skipModel && d.short ? `<div class="warn">⚠️ <b>Very short message:</b> there is little to judge, so treat this result with caution.</div>` : ""}
 
     <div class="result-actions">
       <button class="btn-ghost btn-small" id="copy-btn" type="button">📋 Copy result</button>
       <span class="muted" id="copy-msg"></span>
       <span class="spacer"></span>
-      <span class="muted">Wrong result?</span>
+      ${v.skipModel ? "" : `<span class="muted">Wrong result?</span>
       <button class="btn-ghost btn-small" id="fb-btn" type="button">Mark as ${isSpam ? "HAM" : "SPAM"}</button>
-      <span class="muted" id="fb-msg"></span>
+      <span class="muted" id="fb-msg"></span>`}
     </div>
 
-    <div class="step-card">
+    ${v.skipModel ? "" : `<div class="step-card">
       <h4>Why this verdict? <span class="muted">(red = pushes toward spam, green = toward ham)</span></h4>
       <div class="msg-box">${highlight(text, d)}</div>
       <div class="contrib">${contribBars(d.explanation)}</div>
@@ -246,10 +285,10 @@ function render(text, d) {
       <div class="step-card"><h4>1. Normalization and tokenization</h4><div class="tokens">${tokensHtml || "<span class='muted'>No words found</span>"}</div></div>
       <div class="step-card"><h4>2. Stopword removal (struck-through = removed)</h4><div class="tokens">${stopHtml || "-"}</div></div>
       <div class="step-card"><h4>3. Stemming</h4><div class="tokens">${stemHtml || "-"}</div></div>
-    </div>`;
+    </div>`}`;
 
   $("copy-btn").addEventListener("click", copyResult);
-  $("fb-btn").addEventListener("click", sendFeedback);
+  if ($("fb-btn")) $("fb-btn").addEventListener("click", sendFeedback);
   requestAnimationFrame(() => {
     setTimeout(() => { const m = $("meter"); if (m) m.style.width = d.spam_probability + "%"; }, 60);
   });
@@ -259,7 +298,8 @@ async function copyResult() {
   if (!last) return;
   const { text, d } = last;
   const top = d.explanation.slice(0, 5).map((e) => `${e.term} (${e.score > 0 ? "+" : ""}${e.score})`).join(", ");
-  const s = `SpamShield: ${d.label.toUpperCase()} | spam probability ${d.spam_probability}% | threshold ${Math.round(d.threshold * 100)}%\nMessage: ${text}\nTop words: ${top || "-"}`;
+  const bad = d.links && d.links.items ? d.links.items.map((i) => i.host) : [];
+  const s = `SpamShield: ${verdictOf(d).tag} | spam probability ${d.spam_probability}% | threshold ${Math.round(d.threshold * 100)}%\nMessage: ${text}\nTop words: ${top || "-"}${bad.length ? `\nSuspicious links: ${bad.join(", ")}` : ""}`;
   let ok = false;
   try { await navigator.clipboard.writeText(s); ok = true; }
   catch (e) {
@@ -302,7 +342,8 @@ function getHistory() {
 }
 function addHistory(text, d) {
   let h = getHistory().filter((x) => x.text !== text);
-  h.unshift({ text: text.slice(0, 300), label: d.label, prob: d.spam_probability });
+  const v = verdictOf(d);
+  h.unshift({ text: text.slice(0, 300), label: d.label, prob: d.spam_probability, state: v.cls, tag: v.tag });
   h = h.slice(0, 10);
   lsSet(HKEY, JSON.stringify(h));
   renderHistory();
@@ -313,9 +354,9 @@ function renderHistory() {
   if (!h.length) { sec.style.display = "none"; return; }
   sec.style.display = "";
   $("history-list").innerHTML = h.map((x, i) => {
-    const cls = x.label === "spam" ? "spam" : "ham";
+    const cls = x.state === "unsure" ? "unsure" : (x.label === "spam" ? "spam" : "ham");
     return `<button class="hist-item" type="button" data-i="${i}">
-      <span class="pill ${cls}">${cls.toUpperCase()}</span>
+      <span class="pill ${cls}">${esc(x.tag || cls.toUpperCase())}</span>
       <span class="hist-text">${esc(x.text)}</span>
       <span class="muted">${Number(x.prob) || 0}%</span>
     </button>`;

@@ -422,3 +422,25 @@ td.best { color: var(--ham-text); font-weight: 700; }
 .cmp-sum { margin: 10px 0 0; }
 
 .thr-block { margin-top: 16px; }
+/* ---- Stage 4: link checker, "not sure", unsupported script ---- */
+.verdict.unsure {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0.04));
+  border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 0 40px rgba(245, 158, 11, 0.12);
+}
+.verdict.unsure h2 { color: #f59e0b; }
+.verdict.unsure .meter-fill { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+:root[data-theme="light"] .verdict.unsure h2 { color: #b45309; }
+.pill.unsure { background: rgba(245, 158, 11, 0.16); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); }
+:root[data-theme="light"] .pill.unsure { color: #b45309; }
+
+.link-warn.high { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.45); }
+.link-item {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+  background: var(--input-bg); border: 1px solid var(--border);
+}
+.link-host { font-weight: 600; word-break: break-all; }
+.link-item ul { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 13px; }
+
+.ex-link { color: #f59e0b; border-color: rgba(245, 158, 11, 0.45); }
+.ex-script { color: var(--accent-text); border-color: rgba(99, 102, 241, 0.45); }
+:root[data-theme="light"] .ex-link { color: #b45309; }
