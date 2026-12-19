@@ -134,3 +134,37 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     clearTimeout(timer);
   }
 });
+
+// Content script (select par shield button) yahan se API call karwata hai
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type !== "spamshield-check") return;
+  (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      const res = await fetch(API + "/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: String(msg.text || "").slice(0, 2000), threshold: 0.5 }),
+        signal: ctrl.signal,
+      });
+      if (res.status === 429) throw new Error("Too many requests. Wait a minute.");
+      if (!res.ok) throw new Error("Server error (" + res.status + ").");
+      sendResponse({ ok: true, data: await res.json() });
+    } catch (e) {
+      sendResponse({ ok: false, error: e.name === "AbortError" ? "Server did not respond in time." : e.message });
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  return true; // async sendResponse
+});
+
+// Button dikhte hi server ko jaga do (Render free tier so jata hai). 4 minute mein ek baar.
+let lastWarm = 0;
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type !== "spamshield-warm") return;
+  if (Date.now() - lastWarm < 4 * 60 * 1000) return;
+  lastWarm = Date.now();
+  fetch(API + "/health").catch(() => {});
+});

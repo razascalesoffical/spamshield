@@ -108,3 +108,7 @@ $("check").addEventListener("click", check);
 $("text").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) check();
 });
+
+// Select-button on/off (content.js yahi value parhta hai)
+chrome.storage.local.get({ sel: true }, (v) => { $("sel").checked = v.sel !== false; });
+$("sel").addEventListener("change", () => chrome.storage.local.set({ sel: $("sel").checked }));

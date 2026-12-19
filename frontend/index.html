@@ -31,7 +31,7 @@
   <main class="container">
 
     <section class="hero">
-      <span class="badge">NLP · TF-IDF · Logistic Regression</span>
+      <span class="badge">NLP · Word + Character TF-IDF · Logistic Regression</span>
       <h1>Spam hides in plain sight. <span class="grad">SpamShield spots it.</span></h1>
       <p class="sub">Fake prizes, phishing offers and scam texts look harmless at a glance. SpamShield reads a message the way a machine does, and tells you whether it is spam or safe, with proof.</p>
       <div class="cta">
@@ -44,7 +44,7 @@
       <div class="feat">
         <span class="feat-ico">🛡️</span>
         <h3>Catches scams</h3>
-        <p>Trained on 5,500+ real SMS messages labelled spam or ham.</p>
+        <p>Trained on 5,100+ unique real SMS messages labelled spam or ham.</p>
       </div>
       <div class="feat">
         <span class="feat-ico">🔍</span>
@@ -54,7 +54,7 @@
       <div class="feat">
         <span class="feat-ico">📊</span>
         <h3>Proven, not claimed</h3>
-        <p>About 97% accuracy on unseen messages, with full precision, recall and confusion matrix.</p>
+        <p>Over 98% accuracy on unseen English SMS, with full precision, recall and confusion matrix.</p>
       </div>
     </section>
 
@@ -79,7 +79,7 @@
 
       <div class="thresh">
         <label for="thr">Spam strictness: <b id="thr-val">50%</b></label>
-        <input type="range" id="thr" min="10" max="90" step="5" value="50">
+        <input type="range" id="thr" min="10" max="90" step="5" value="50" autocomplete="off">
         <div class="thr-hint"><span>Lenient (catch more spam, more false alarms)</span><span>Strict (fewer false alarms, may miss spam)</span></div>
         <div class="thr-stats" id="thr-stats"></div>
       </div>
@@ -124,10 +124,10 @@
     <section class="how" id="how">
       <h2>How it works</h2>
       <div class="how-grid">
-        <div class="how-card"><span class="num">1</span><h3>Tokenize</h3><p>Text is lowercased and split into words.</p></div>
+        <div class="how-card"><span class="num">1</span><h3>Tokenize</h3><p>Links, money and numbers become tokens, then the text is lowercased and split into words.</p></div>
         <div class="how-card"><span class="num">2</span><h3>Remove stopwords</h3><p>Common words like "the" and "is" are dropped.</p></div>
         <div class="how-card"><span class="num">3</span><h3>Stem</h3><p>Words are reduced to roots: "claiming" becomes "claim".</p></div>
-        <div class="how-card"><span class="num">4</span><h3>TF-IDF + Classify</h3><p>Words become weighted numbers; the model predicts spam or ham.</p></div>
+        <div class="how-card"><span class="num">4</span><h3>TF-IDF + Classify</h3><p>Words and character patterns become weighted numbers; the model predicts spam or ham.</p></div>
       </div>
     </section>
 
