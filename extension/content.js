@@ -47,13 +47,19 @@
   const COLORS = { loading: "#64748b", spam: "#f43f5e", ham: "#10b981", error: "#f59e0b" };
   const ICONS = { loading: "↻", spam: "!", ham: "✓", error: "!" };
 
-  function removeUI() {
-    seq++;
+  // Sirf UI hatata hai (counter nahi chhedta)
+  function clearHost() {
     if (host) { host.remove(); host = null; }
   }
 
+  // User ne dismiss kiya: UI hatao aur chal rahe check ka jawab bhi rad karo
+  function removeUI() {
+    seq++;
+    clearHost();
+  }
+
   function make(x, y) {
-    removeUI();
+    clearHost();
     host = document.createElement("div");
     host.style.cssText = `all:initial;position:fixed;left:${x}px;top:${y}px;z-index:2147483647;`;
     const root = host.attachShadow({ mode: "closed" });
@@ -72,6 +78,7 @@
   }
 
   function showButton(rect, text) {
+    seq++; // naya selection: purane check ka jawab ab nahi chahiye
     const [x, y] = place(rect, SIZE, SIZE);
     const root = make(x, y);
     const b = document.createElement("button");
