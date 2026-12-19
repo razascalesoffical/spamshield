@@ -110,6 +110,14 @@ uvicorn app:app --reload
 
 Open http://127.0.0.1:8000
 
+## Browser Extension
+
+1. Open `chrome://extensions` and turn on Developer mode.
+2. Click Load unpacked and select the `extension/` folder.
+3. Select text on any page and click the shield button, or click the toolbar icon to paste a message.
+
+The extension sends only the selected text to the SpamShield API (`/predict`) and stores nothing. The free server may need up to a minute to wake after being idle.
+
 ## Limitations
 
 - Roman Urdu data is template-based and public; the 84 added examples are hand-written, not real SMS. The model has **not been validated on real-world SMS**.
@@ -118,7 +126,8 @@ Open http://127.0.0.1:8000
 - "Wrong number refund" scams are rarely detected (only 11 training examples).
 - Casual English messages mentioning money (e.g. "send me rs 500 for the bus") can still be misclassified as spam, because the English training data links money words to spam.
 - English data is UK/Singapore SMS from the 2000s; modern scam styles are only partly covered.
-- Very short messages give low-confidence predictions.
+- Very short messages give low-confidence predictions. 
+- Only English and Roman Urdu are supported; Urdu or Hindi script (e.g. Devanagari) is not.
 
 ## Future Work
 
