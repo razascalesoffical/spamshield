@@ -9,6 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from preprocess import steps
 from explain import word_scores
+from checks import detect_script, analyze_links
+
+UNSURE_BAND = 0.15  # threshold ke 15 points ke andar = "Not sure"
 
 app = FastAPI(title="SpamShield API")
 
@@ -124,6 +127,10 @@ def predict(msg: Msg):
     p_spam = float(model.predict_proba(X)[0][1])
     label = "spam" if p_spam >= msg.threshold else "ham"
 
+    script = detect_script(msg.text)
+    links = analyze_links(msg.text)
+    uncertain = abs(p_spam - msg.threshold) <= UNSURE_BAND
+
     words = word_scores(msg.text[:2000], vec, W)
     merged = {}
     for w in words:
@@ -160,6 +167,9 @@ def predict(msg: Msg):
             "explanation": contrib[:10],
             "words": words,
             "short": len(msg.text.split()) < 3,
+            "uncertain": uncertain,
+            "unsupported_script": script["script"] if script["unsupported"] else None,
+            "links": links,
             "signals": signals(msg.text),
             "vocab": {"known": len(known), "total": len(uniq),
                       "known_ratio": round(ratio * 100, 1), "unknown": unknown[:10]},
