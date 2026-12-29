@@ -1,4 +1,5 @@
 import os, re, json, time, joblib
+import urllib.request
 from collections import defaultdict, deque
 from typing import List, Optional
 
@@ -200,19 +201,31 @@ def predict_batch(b: Batch):
     return {"count": len(results), "spam": n_spam, "ham": len(results) - n_spam,
             "threshold": b.threshold, "results": results}
 
-FEEDBACK_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback")
-FEEDBACK_FILE = os.path.join(FEEDBACK_DIR, "feedback.jsonl")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
+FEEDBACK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback", "feedback.jsonl")
 
 @app.post("/feedback", dependencies=[Depends(limiter("feedback", 20, 100))])
 def feedback(fb: Feedback):
     if fb.predicted not in ("spam", "ham") or fb.correct not in ("spam", "ham"):
         raise HTTPException(status_code=400, detail="Label spam ya ham hona chahiye")
-    os.makedirs(FEEDBACK_DIR, exist_ok=True)
-    with open(FEEDBACK_FILE, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"ts": int(time.time()), **fb.model_dump()}, ensure_ascii=False) + "\n")
-    with open(FEEDBACK_FILE, encoding="utf-8") as f:
-        total = sum(1 for _ in f)
-    return {"saved": True, "total_feedback": total}
+    row = fb.model_dump()
+    if SUPABASE_URL and SUPABASE_KEY:
+        req = urllib.request.Request(
+            SUPABASE_URL + "/rest/v1/feedback",
+            data=json.dumps(row).encode("utf-8"),
+            headers={"apikey": SUPABASE_KEY, "Content-Type": "application/json",
+                     "Prefer": "return=minimal"})
+        try:
+            urllib.request.urlopen(req, timeout=10).close()
+        except OSError as e:
+            print("Supabase error:", e)
+            raise HTTPException(status_code=502, detail="Feedback save nahi hua")
+    else:  # local PC par file mein
+        os.makedirs(os.path.dirname(FEEDBACK_FILE), exist_ok=True)
+        with open(FEEDBACK_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": int(time.time()), **row}, ensure_ascii=False) + "\n")
+    return {"saved": True}
 
 @app.get("/metrics")
 def get_metrics():
