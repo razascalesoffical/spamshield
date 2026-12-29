@@ -1,4 +1,4 @@
-const API = "https://spamshield-k6xd.onrender.com";
+const API = "https://spamshield-five.vercel.app";
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({

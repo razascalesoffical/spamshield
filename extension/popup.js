@@ -1,4 +1,4 @@
-const API = "https://spamshield-k6xd.onrender.com";
+const API = "https://spamshield-five.vercel.app";
 const $ = (id) => document.getElementById(id);
 
 // Popup khulte hi server ko jaga do; dot se status dikhao

@@ -10,7 +10,7 @@
     "storage"
   ],
   "host_permissions": [
-    "https://spamshield-k6xd.onrender.com/*"
+    "https://spamshield-five.vercel.app/*"
   ],
   "background": {
     "service_worker": "background.js"

@@ -2,7 +2,7 @@
 
 An end-to-end NLP application that classifies SMS messages as **spam** or **ham**, with a FastAPI backend and a custom web frontend that explains every decision. Trained on English SMS plus an early-stage Roman Urdu / Pakistani SMS set.
 
-**Live demo:** https://spamshield-k6xd.onrender.com/ (free hosting: first load may take 30-50 seconds)
+**Live demo:** https://spamshield-five.vercel.app/ (free hosting: first load may take 30-50 seconds)
 
 ## Features
 
