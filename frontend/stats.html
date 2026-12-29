@@ -16,6 +16,7 @@
     <h2>Live stats</h2>
     <p class="muted">Sirf ginti save hoti hai, message ka text nahi.</p>
     <div id="stats" class="notice">Loading...</div>
+    <div id="week"></div>
   </main>
   <script>
     fetch("/stats").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => {
@@ -30,6 +31,14 @@
       box.className = "notice error";
       box.textContent = "Stats abhi load nahi ho sake.";
     });
+  </script>
+  <script>
+    fetch("/stats/week").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((days) => {
+      const max = Math.max(1, ...days.map((d) => d.spam + d.ham));
+      const bar = (n, c) => '<span style="display:inline-block;height:14px;background:' + c + ";width:" + (n * 60 / max) + '%"></span>';
+      document.getElementById("week").innerHTML = "<h3>Pichle 7 din (laal = spam, sabz = ham)</h3>" + days.map((d) =>
+        "<div>" + d.day + " " + bar(d.spam, "#ef4444") + bar(d.ham, "#22c55e") + " " + d.spam + " / " + d.ham + "</div>").join("");
+    }).catch(() => {});
   </script>
 </body>
 </html>

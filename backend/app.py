@@ -14,7 +14,7 @@ from checks import detect_script, analyze_links; from stats import router as sta
 
 UNSURE_BAND = 0.15  # threshold ke 15 points ke andar = "Not sure"
 
-app = FastAPI(title="SpamShield API"); app.include_router(stats_router)
+app = FastAPI(title="SpamShield API"); app.include_router(stats_router); from admin import router as admin_router; from safebrowsing import enrich; app.include_router(admin_router)
 
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
@@ -135,7 +135,7 @@ def predict(msg: Msg):
     label = "spam" if p_spam >= msg.threshold else "ham"
 
     script = detect_script(msg.text)
-    links = analyze_links(msg.text)
+    links = analyze_links(msg.text); enrich([(msg.text, links)])
     uncertain = abs(p_spam - msg.threshold) <= UNSURE_BAND
 
     words = word_scores(msg.text[:2000], vec, W)
@@ -197,7 +197,7 @@ def predict_batch(b: Batch):
                         "links": analyze_links(t),
                         "spam_probability": round(float(p) * 100, 2),
                         "confidence": round((float(p) if label == "spam" else 1 - float(p)) * 100, 2)})
-    n_spam = sum(1 for r in results if r["label"] == "spam")
+    enrich([(x["text"], x["links"]) for x in results]); n_spam = sum(1 for r in results if r["label"] == "spam")
     record([r["label"] for r in results]); return {"count": len(results), "spam": n_spam, "ham": len(results) - n_spam,
             "threshold": b.threshold, "results": results}
 

@@ -1,5 +1,8 @@
 """Sirf ginti: message ka text save NAHI hota, sirf spam/ham label aur waqt."""
 import os, json, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException
 
@@ -42,3 +45,24 @@ def stats():
         print("Stats error:", e)
         raise HTTPException(status_code=502, detail="Stats nahi mile")
     return {"total": total, "spam": spam, "ham": total - spam, "feedback": fixes}
+
+
+@router.get("/stats/week")
+def week():
+    if not (URL and KEY):
+        raise HTTPException(status_code=503, detail="Database set nahi hai")
+    pk = timezone(timedelta(hours=5))
+    today = datetime.now(pk).replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def day(n):
+        a = today - timedelta(days=n)
+        f = "checks?select=id&created_at=gte.%s&created_at=lt.%s&label=eq." % (
+            quote(a.isoformat()), quote((a + timedelta(days=1)).isoformat()))
+        return {"day": a.strftime("%d %b"), "spam": _count(f + "spam"), "ham": _count(f + "ham")}
+
+    try:
+        with ThreadPoolExecutor(7) as pool:
+            return list(pool.map(day, range(6, -1, -1)))
+    except Exception as e:
+        print("Stats error:", e)
+        raise HTTPException(status_code=502, detail="Stats nahi mile")
