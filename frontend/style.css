@@ -444,3 +444,22 @@ td.best { color: var(--ham-text); font-weight: 700; }
 .ex-link { color: #f59e0b; border-color: rgba(245, 158, 11, 0.45); }
 .ex-script { color: var(--accent-text); border-color: rgba(99, 102, 241, 0.45); }
 :root[data-theme="light"] .ex-link { color: #b45309; }
+/* ---------- Animated background ---------- */
+body { isolation: isolate; }
+body::before, body::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  width: 60vmax; height: 60vmax; border-radius: 50%;
+}
+body::before {
+  top: -20vmax; left: -15vmax;
+  background: radial-gradient(circle, rgba(99,102,241,.30), transparent 65%);
+  animation: drift-a 18s ease-in-out infinite alternate;
+}
+body::after {
+  bottom: -25vmax; right: -15vmax;
+  background: radial-gradient(circle, rgba(34,197,94,.18), transparent 65%);
+  animation: drift-b 22s ease-in-out infinite alternate;
+}
+@keyframes drift-a { to { transform: translate(35vw, 25vh) scale(1.2); } }
+@keyframes drift-b { to { transform: translate(-30vw, -30vh) scale(.85); } }
+@media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
