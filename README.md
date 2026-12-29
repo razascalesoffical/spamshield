@@ -1,8 +1,10 @@
 # SpamShield: NLP Spam vs Ham Classifier
 
+[![Tests](https://github.com/razascalesoffical/spamshield/actions/workflows/tests.yml/badge.svg)](https://github.com/razascalesoffical/spamshield/actions/workflows/tests.yml)
+
 An end-to-end NLP application that classifies SMS messages as **spam** or **ham**, with a FastAPI backend and a custom web frontend that explains every decision. Trained on English SMS plus an early-stage Roman Urdu / Pakistani SMS set.
 
-**Live demo:** https://spamshield-five.vercel.app/ (free hosting: first load may take 30-50 seconds)
+**Live demo:** https://spamshield-five.vercel.app/ (hosted on Vercel; the first request after a quiet period can be slow)
 
 ## Features
 
@@ -14,6 +16,12 @@ An end-to-end NLP application that classifies SMS messages as **spam** or **ham*
 - **Evaluation dashboard:** 4 models, 5-fold cross-validation, ROC curves with AUC, interactive confusion matrix
 - **"What the model learned":** strongest spam and ham words across the whole model
 - REST API with auto-generated docs at `/docs`
+- **Screenshot check:** upload or paste an image; text is read in the browser (Tesseract.js), so the image is not uploaded
+- **Plain-language reasons and safety advice**, plus WhatsApp share
+- **Suspicious link warnings** from rule-based checks
+- **Installable app (PWA)** and an **Urdu / English** interface toggle
+- **Feedback and stats:** corrections saved to Supabase, live usage counts on `/stats.html`
+- **Automatic tests** with GitHub Actions
 
 ## Architecture
 
@@ -23,6 +31,9 @@ Browser (HTML/CSS/JS)
       v
 FastAPI backend
   POST /predict    text + threshold -> label, probability, explanation, pipeline steps
+  POST /predict-batch  up to 200 messages
+  POST /feedback   save a correction (Supabase)
+  GET  /stats      usage counts
   GET  /metrics    evaluation results (4 models, CV, ROC)
   GET  /top-words  strongest spam/ham terms
   GET  /health     health check
@@ -79,21 +90,13 @@ Python, FastAPI, Uvicorn, scikit-learn, NLTK, pandas, joblib, HTML/CSS/vanilla J
 
 ```
 spamshield/
-├── backend/
-│   ├── app.py              # API + serves frontend
-│   ├── preprocess.py       # NLP preprocessing + feature builder
-│   ├── prepare_data.py     # builds data/roman_urdu.tsv (Zenodo + own lines, masked, de-duplicated)
-│   ├── train.py            # training, CV, ROC, bootstrap CI, model export
-│   ├── logo_cv.py          # leave-one-category-out evaluation (Roman Urdu)
-│   ├── test_msgs.py        # quick sanity check on sample messages
-│   ├── requirements.txt
-│   ├── data/               # SMS Spam Collection, Zenodo xlsx, roman_urdu_raw.txt, roman_urdu.tsv
-│   └── model/              # trained model, vectorizer, metrics
-└── frontend/
-    ├── index.html          # analyzer + batch check
-    ├── metrics.html        # evaluation
-    ├── style.css
-    └── script.js
+├── app.py                  # Vercel entry point
+├── requirements.txt        # runtime dependencies for Vercel
+├── .github/workflows/      # automatic tests
+├── tests/
+├── backend/                # API, preprocessing, training, data, model
+├── frontend/               # website, PWA files, stats page
+└── extension/              # Chrome extension
 ```
 
 ## Run Locally
@@ -110,13 +113,31 @@ uvicorn app:app --reload
 
 Open http://127.0.0.1:8000
 
+## Tests
+
+From the project root:
+
+```bash
+pip install -r requirements.txt pytest httpx httpx2
+python -m pytest tests -q
+```
+
+## Deployment
+
+Hosted on Vercel (entry point `app.py`). Feedback and stats need the environment variables `SUPABASE_URL` and `SUPABASE_KEY` (secret key, never commit it), with two tables: `feedback` and `checks`.
+
+## Privacy
+
+- A normal check stores only the label (spam or ham) and the time, for the stats page.
+- Pressing **Mark as HAM/SPAM** saves that message text and the correction. Do not submit messages containing private details.
+
 ## Browser Extension
 
 1. Open `chrome://extensions` and turn on Developer mode.
 2. Click Load unpacked and select the `extension/` folder.
 3. Select text on any page and click the shield button, or click the toolbar icon to paste a message.
 
-The extension sends only the selected text to the SpamShield API (`/predict`) and stores nothing. The free server may need up to a minute to wake after being idle.
+The extension sends only the selected text to the SpamShield API (`/predict`). The extension itself stores no messages.
 
 ## Limitations
 
@@ -132,9 +153,8 @@ The extension sends only the selected text to the SpamShield API (`/predict`) an
 ## Future Work
 
 - Collect real, consented Roman Urdu SMS (telecom promos, bank alerts, casual chat) to replace hand-written examples
-- User feedback loop to grow the dataset
-- Browser extension: right-click any selected text to check it
-- API keys and rate limiting
+- Review saved feedback and use it for retraining
+- Urdu script message support (the Urdu toggle changes the interface only)
 
 ## Citation
 
