@@ -23,6 +23,12 @@ vec = joblib.load("model/vectorizer.pkl")
 with open("model/metrics.json") as f:
     metrics = json.load(f)
 
+# Roman Urdu per-category nateeje (logo_cv.py banata hai). File na ho to table nahi dikhti
+LOGO = None
+if os.path.exists("model/logo.json"):
+    with open("model/logo.json", encoding="utf-8") as f:
+        LOGO = json.load(f)
+
 # ---------- Baaqi models (compare feature). Na milen to feature band, app chalti rahe ----------
 EXTRA = {}
 for name, slug in [("Naive Bayes", "naive_bayes"), ("Logistic Regression", "logistic_regression"),
@@ -182,8 +188,12 @@ def predict_batch(b: Batch):
     results = []
     for t, p in zip(texts, probs):
         label = "spam" if p >= b.threshold else "ham"
+        script = detect_script(t)
         results.append({"text": t,
                         "label": label,
+                        "uncertain": bool(abs(float(p) - b.threshold) <= UNSURE_BAND),
+                        "unsupported_script": script["script"] if script["unsupported"] else None,
+                        "links": analyze_links(t),
                         "spam_probability": round(float(p) * 100, 2),
                         "confidence": round((float(p) if label == "spam" else 1 - float(p)) * 100, 2)})
     n_spam = sum(1 for r in results if r["label"] == "spam")
@@ -206,7 +216,7 @@ def feedback(fb: Feedback):
 
 @app.get("/metrics")
 def get_metrics():
-    return metrics
+    return {**metrics, "logo": LOGO}
 
 @app.get("/top-words")
 def top_words():

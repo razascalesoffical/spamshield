@@ -437,15 +437,22 @@ async function runBatch() {
   }
 }
 
+const batchVerdict = (d, r) => verdictOf({ ...r, threshold: d.threshold });
+const linkHosts = (r) => (r.links && r.links.items ? r.links.items.map((i) => i.host) : []);
+
 function renderBatch(d, note) {
+  const count = { spam: 0, ham: 0, unsure: 0 };
   const rows = d.results.map((r, i) => {
-    const cls = r.label === "spam" ? "spam" : "ham";
+    const v = batchVerdict(d, r);
+    count[v.cls]++;
     const short = r.text.length > 90 ? r.text.slice(0, 90) + "..." : r.text;
+    const links = linkHosts(r).length
+      ? `<div class="muted">⚠️ ${esc(linkHosts(r).join(", "))}: ${esc(r.links.items[0].reasons[0])}</div>` : "";
     return `<tr>
       <td>${i + 1}</td>
-      <td class="msg-cell" title="${esc(r.text)}">${esc(short)}</td>
-      <td><span class="pill ${cls}">${cls.toUpperCase()}</span></td>
-      <td>${r.spam_probability}%</td>
+      <td class="msg-cell" title="${esc(r.text)}">${esc(short)}${links}</td>
+      <td><span class="pill ${v.cls}">${v.tag}</span></td>
+      <td>${v.skipModel ? "-" : r.spam_probability + "%"}</td>
     </tr>`;
   }).join("");
 
@@ -453,8 +460,9 @@ function renderBatch(d, note) {
     ${note ? `<div class="notice">${esc(note)}</div>` : ""}
     <div class="stat-grid batch-stats">
       <div class="stat"><b>${d.count}</b><span>Checked</span></div>
-      <div class="stat"><b class="t-spam">${d.spam}</b><span>Spam</span></div>
-      <div class="stat"><b class="t-ham">${d.ham}</b><span>Ham</span></div>
+      <div class="stat"><b class="t-spam">${count.spam}</b><span>Spam</span></div>
+      <div class="stat"><b class="t-ham">${count.ham}</b><span>Ham</span></div>
+      <div class="stat"><b>${count.unsure}</b><span>Check manually</span></div>
       <div class="stat"><b>${Math.round(d.threshold * 100)}%</b><span>Threshold</span></div>
     </div>
     <div class="table-wrap">
@@ -474,8 +482,9 @@ function csvCell(s) {
 }
 function downloadBatch() {
   if (!lastBatch) return;
-  const rows = ["text,label,spam_probability"].concat(
-    lastBatch.results.map((r) => [csvCell(r.text), r.label, r.spam_probability].join(",")));
+  const rows = ["text,label,verdict,spam_probability,suspicious_links"].concat(
+    lastBatch.results.map((r) => [csvCell(r.text), r.label, batchVerdict(lastBatch, r).tag,
+      r.spam_probability, csvCell(linkHosts(r).join(" "))].join(",")));
   const blob = new Blob([rows.join("\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -658,6 +667,21 @@ async function loadMetrics() {
         </table></div>
       </div>` : "";
 
+    const lg = d.logo;
+    const logoBlock = lg && lg.categories && lg.categories.length ? `
+      <div class="card-block thr-block">
+        <h3 class="ctr">Roman Urdu: unseen message categories</h3>
+        <p class="muted ctr">Each category is held out once and the model is trained without it. Pooled F1 ${pct(lg.f1)}, precision ${pct(lg.precision)}, recall ${pct(lg.recall)}. Weakest categories first.</p>
+        <div class="table-wrap"><table class="batch-table">
+          <tr><th style="text-align:left">Category</th><th>Actual</th><th>Messages</th><th>Accuracy</th></tr>
+          ${lg.categories.map((c) => `<tr>
+            <td class="msg-cell">${esc(c.name)}</td>
+            <td><span class="pill ${c.label === "spam" ? "spam" : "ham"}">${esc(c.label.toUpperCase())}</span></td>
+            <td>${c.n}</td><td>${(c.accuracy * 100).toFixed(1)}%</td>
+          </tr>`).join("")}
+        </table></div>
+      </div>` : "";
+
     box.innerHTML = `
       <div class="stat-grid">
         <div class="stat"><b>${esc(deployed)}</b><span>Deployed model</span></div>
@@ -689,7 +713,8 @@ async function loadMetrics() {
         </div>
       </div>
       ${thrBlock}
-      ${errBlock}`;
+      ${errBlock}
+      ${logoBlock}`;
 
     $("cm-select").addEventListener("change", (e) => {
       $("cm").innerHTML = cmHtml(d.models[e.target.value].confusion_matrix);

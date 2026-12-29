@@ -1,4 +1,5 @@
 import html
+import json
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, precision_score, recall_score
@@ -36,3 +37,12 @@ for name, lab, n, acc in sorted(rows, key=lambda r: r[3]):
 print("\nPooled (har category ek baar unseen):")
 print("F1 %.4f | precision %.4f | recall %.4f" % (
     f1_score(all_true, all_pred), precision_score(all_true, all_pred), recall_score(all_true, all_pred)))
+
+# Website ke Evaluation page ke liye
+with open("model/logo.json", "w", encoding="utf-8") as f:
+    json.dump({"f1": round(float(f1_score(all_true, all_pred)), 4),
+               "precision": round(float(precision_score(all_true, all_pred)), 4),
+               "recall": round(float(recall_score(all_true, all_pred)), 4),
+               "categories": [{"name": n, "label": lab, "n": c, "accuracy": round(a, 4)}
+                              for n, lab, c, a in sorted(rows, key=lambda r: r[3])]}, f, indent=2)
+print("Saved model/logo.json")
