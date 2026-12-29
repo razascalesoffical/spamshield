@@ -62,7 +62,7 @@ async function check() {
   $("check").disabled = true;
   render("loading", { icon: "↻", title: "Checking...", sub: "Analyzing your message" });
   const wake = setTimeout(
-    () => render("loading", { icon: "↻", title: "Waking up server...", sub: "First check can take up to a minute (free hosting)" }),
+    () => render("loading", { icon: "↻", title: "Waking up server...", sub: "First check can take a few seconds" }),
     4000
   );
   const ctrl = new AbortController();
@@ -81,13 +81,17 @@ async function check() {
     $("srv").classList.add("up");
 
     const spam = d.label === "spam";
+    const careful = d.links && d.links.risk === "high" && (!spam || d.uncertain);
+    const unsure = careful || d.uncertain || d.unsupported_script;
+    const title = d.unsupported_script ? "Language not supported" : careful ? "Be careful: risky link" : d.uncertain ? "Not sure" : spam ? "Likely SPAM" : "Looks safe";
+    const sub = d.unsupported_script ? "English and Roman Urdu only" : unsure ? "Please check it yourself" : "Confidence " + Math.round(d.confidence) + "%";
     const words = (d.explanation || []).slice(0, 4).map((e) => ({ term: e.term, score: e.score }));
-    render(spam ? "spam" : "ham", {
-      icon: spam ? "!" : "✓",
-      title: spam ? "Likely SPAM" : "Looks safe",
-      sub: "Confidence " + Math.round(d.confidence) + "%",
-      pct: Math.round(d.spam_probability) + "%",
-      bar: Math.max(3, d.spam_probability),
+    render(unsure ? "error" : spam ? "spam" : "ham", {
+      icon: unsure || spam ? "!" : "✓",
+      title,
+      sub,
+      pct: d.unsupported_script ? "" : Math.round(d.spam_probability) + "%",
+      bar: d.unsupported_script ? 0 : Math.max(3, d.spam_probability),
       words,
       note: d.short ? "Very short message, low confidence." : "",
     });

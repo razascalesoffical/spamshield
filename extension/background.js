@@ -103,7 +103,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       .executeScript({ target: { tabId: tab.id }, func: showToast, args })
       .catch(() => {}); // chrome:// jaise restricted pages par chup chaap skip
 
-  await show("loading", "Checking...", "First check can take up to a minute (free server)", null, "");
+  await show("loading", "Checking...", "First check can take a few seconds", null, "");
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 90000);
@@ -119,12 +119,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     const d = await res.json();
 
     const spam = d.label === "spam";
+    const careful = d.links && d.links.risk === "high" && (!spam || d.uncertain);
+    const unsure = careful || d.uncertain || d.unsupported_script;
+    const title = d.unsupported_script ? "Language not supported" : careful ? "Be careful: risky link" : d.uncertain ? "Not sure" : spam ? "Likely SPAM" : "Looks safe";
+    const sub = d.unsupported_script ? "English and Roman Urdu only" : unsure ? "Please check it yourself" : "Confidence " + Math.round(d.confidence) + "%";
     const words = (d.explanation || []).slice(0, 3).map((e) => e.term).join(", ");
     await show(
-      spam ? "spam" : "ham",
-      spam ? "Likely SPAM" : "Looks safe",
-      "Confidence " + Math.round(d.confidence) + "%" + (d.short ? " · very short message" : ""),
-      d.spam_probability,
+      unsure ? "error" : spam ? "spam" : "ham",
+      title,
+      sub + (d.short ? " · very short message" : ""),
+      d.unsupported_script ? null : d.spam_probability,
       words
     );
   } catch (e) {
@@ -160,7 +164,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true; // async sendResponse
 });
 
-// Button dikhte hi server ko jaga do (Render free tier so jata hai). 4 minute mein ek baar.
+// Button dikhte hi server ko jaga do (server so sakta hai). 4 minute mein ek baar.
 let lastWarm = 0;
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type !== "spamshield-warm") return;

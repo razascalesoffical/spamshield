@@ -151,11 +151,11 @@
 
   function check(rect, text) {
     const mine = ++seq;
-    showCard(rect, "loading", { title: "Checking...", sub: "First check can take up to a minute (free server)" });
+    showCard(rect, "loading", { title: "Checking...", sub: "First check can take a few seconds" });
     let done = false;
     const wake = setTimeout(() => {
       if (!done && mine === seq)
-        showCard(rect, "loading", { title: "Waking up server...", sub: "Free hosting, please wait" });
+        showCard(rect, "loading", { title: "Waking up server...", sub: "Please wait" });
     }, 4000);
 
     chrome.runtime.sendMessage({ type: "spamshield-check", text }, (r) => {
@@ -169,10 +169,14 @@
       }
       const d = r.data;
       const spam = d.label === "spam";
-      showCard(rect, spam ? "spam" : "ham", {
-        title: spam ? "Likely SPAM" : "Looks safe",
-        sub: "Confidence " + Math.round(d.confidence) + "%" + (d.short ? " · very short message" : ""),
-        pct: d.spam_probability,
+      const careful = d.links && d.links.risk === "high" && (!spam || d.uncertain);
+      const unsure = careful || d.uncertain || d.unsupported_script;
+      const title = d.unsupported_script ? "Language not supported" : careful ? "Be careful: risky link" : d.uncertain ? "Not sure" : spam ? "Likely SPAM" : "Looks safe";
+      const sub = d.unsupported_script ? "English and Roman Urdu only" : unsure ? "Please check it yourself" : "Confidence " + Math.round(d.confidence) + "%";
+      showCard(rect, unsure ? "error" : spam ? "spam" : "ham", {
+        title,
+        sub: sub + (d.short ? " · very short message" : ""),
+        pct: d.unsupported_script ? null : d.spam_probability,
         words: (d.explanation || []).slice(0, 3).map((e) => e.term).join(", "),
       });
     });
