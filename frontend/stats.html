@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpamShield | Stats</title>
+  <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ss-theme")||"dark")}catch(e){}</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav"><div class="nav-inner">
+    <a class="brand" href="index.html"><span class="brand-dot"></span>SpamShield</a>
+    <nav class="nav-links"><a href="index.html">Analyzer</a><a href="metrics.html">Evaluation</a><a class="active" href="stats.html">Stats</a></nav>
+  </div></header>
+  <main class="container">
+    <h2>Live stats</h2>
+    <p class="muted">Sirf ginti save hoti hai, message ka text nahi.</p>
+    <div id="stats" class="notice">Loading...</div>
+  </main>
+  <script>
+    fetch("/stats").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => {
+      const box = document.getElementById("stats");
+      const pct = d.total ? Math.round(d.spam * 100 / d.total) : 0;
+      const card = (n, t) => '<div class="stat"><b>' + n + "</b><span>" + t + "</span></div>";
+      box.className = "stat-grid";
+      box.innerHTML = card(Number(d.total), "Messages checked") + card(Number(d.spam), "Spam") +
+        card(Number(d.ham), "Ham") + card(pct + "%", "Spam share") + card(Number(d.feedback), "Feedback received");
+    }).catch(() => {
+      const box = document.getElementById("stats");
+      box.className = "notice error";
+      box.textContent = "Stats abhi load nahi ho sake.";
+    });
+  </script>
+</body>
+</html>

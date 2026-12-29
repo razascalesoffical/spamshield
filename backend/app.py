@@ -10,11 +10,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from preprocess import steps
 from explain import word_scores
-from checks import detect_script, analyze_links
+from checks import detect_script, analyze_links; from stats import router as stats_router, record
 
 UNSURE_BAND = 0.15  # threshold ke 15 points ke andar = "Not sure"
 
-app = FastAPI(title="SpamShield API")
+app = FastAPI(title="SpamShield API"); app.include_router(stats_router)
 
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
@@ -166,7 +166,7 @@ def predict(msg: Msg):
                         "spam_probability": round(p * 100, 2),
                         "deployed": name == metrics.get("best_model")})
 
-    return {"label": label,
+    record([label]); return {"label": label,
             "threshold": msg.threshold,
             "confidence": round((p_spam if label == "spam" else 1 - p_spam) * 100, 2),
             "spam_probability": round(p_spam * 100, 2),
@@ -198,7 +198,7 @@ def predict_batch(b: Batch):
                         "spam_probability": round(float(p) * 100, 2),
                         "confidence": round((float(p) if label == "spam" else 1 - float(p)) * 100, 2)})
     n_spam = sum(1 for r in results if r["label"] == "spam")
-    return {"count": len(results), "spam": n_spam, "ham": len(results) - n_spam,
+    record([r["label"] for r in results]); return {"count": len(results), "spam": n_spam, "ham": len(results) - n_spam,
             "threshold": b.threshold, "results": results}
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
