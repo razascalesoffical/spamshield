@@ -1,0 +1,18 @@
+/* Network pehle: naya deploy foran dikhta hai, internet na ho to purani copy. */
+const CACHE = "spamshield-v1";
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(req);
+      if (res.ok) cache.put(req, res.clone()).catch(() => {});
+      return res;
+    } catch (err) {
+      const old = await cache.match(req);
+      if (old) return old;
+      throw err;
+    }
+  })());
+});
