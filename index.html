@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpamShield | AI Spam Classifier</title>
+  <meta name="description" content="NLP-powered spam vs ham message classifier">
+  <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ss-theme")||"dark")}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .social{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:0 0 16px}
+    .social a{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;color:#fff;font-weight:600;text-decoration:none;transition:transform .15s,filter .15s}
+    .social a:hover{transform:translateY(-2px);filter:brightness(1.1)}
+    .social svg{width:20px;height:20px;fill:currentColor}
+    .social .fb{background:#1877F2}
+    .social .ig{background:linear-gradient(45deg,#F58529,#DD2A7B 50%,#8134AF 75%,#515BD4)}
+    .social .yt{background:#FF0000}
+  </style>
+<link rel="icon" type="image/png" href="/icon-192.png"></head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-dot"></span>SpamShield
+      </a>
+      <nav class="nav-links">
+        <a class="active" href="index.html">Analyzer</a>
+        <a href="#batch">Batch</a>
+        <a href="metrics.html">Evaluation</a><a href="stats.html">Stats</a>
+        <button id="theme-btn" class="theme-btn" type="button">☀️ Light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="hero">
+      <span class="badge">NLP · Word + Character TF-IDF · Logistic Regression</span>
+      <h1>Spam hides in plain sight. <span class="grad">SpamShield spots it.</span></h1>
+      <p class="sub">Fake prizes, phishing offers and scam texts look harmless at a glance. SpamShield reads a message the way a machine does, and tells you whether it is spam or safe, with proof.</p>
+      <div class="cta">
+        <a class="btn-primary" href="#analyzer">Try the analyzer</a>
+        <a class="btn-ghost" href="#how">How it works</a>
+      </div>
+    </section>
+
+    <section class="features">
+      <div class="feat">
+        <span class="feat-ico">🛡️</span>
+        <h3>Catches scams</h3>
+        <p>Trained on 5,100+ unique real SMS messages labelled spam or ham.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-ico">🔍</span>
+        <h3>Explains its reasoning</h3>
+        <p>See which words pushed the verdict, every NLP step, and a rule-based check of suspicious links.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-ico">📊</span>
+        <h3>Proven, not claimed</h3>
+        <p>Over 98% accuracy on unseen English SMS. Roman Urdu is early-stage (F1 0.89 on unseen message categories), with full precision, recall and confusion matrix.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="analyzer">
+      <div class="panel-head">
+        <label for="text">Your message</label>
+        <span id="count" class="muted">0 characters</span>
+      </div>
+      <textarea id="text" rows="5" placeholder="Paste a message here..."></textarea>
+
+      <div class="chips">
+        <span class="muted">Try an example:</span>
+        <button class="chip" data-text="WINNER!! You have won a free prize. Call 0900 now to claim your cash reward!">Prize scam</button>
+        <button class="chip" data-text="URGENT! Your account has been selected for a free gift. Reply YES to claim now">Fake offer</button>
+        <button class="chip" data-text="Hey, are we still meeting at the library after class tomorrow?">Normal chat</button>
+      </div>
+
+      <details class="examples" id="examples">
+        <summary>📚 Example library (click to open)</summary>
+        <div id="examples-body"></div>
+      </details>
+
+      <div class="thresh">
+        <label for="thr">Spam strictness: <b id="thr-val">50%</b></label>
+        <input type="range" id="thr" min="10" max="90" step="5" value="50" autocomplete="off">
+        <div class="thr-hint"><span>Lenient (catch more spam, more false alarms)</span><span>Strict (fewer false alarms, may miss spam)</span></div>
+        <div class="thr-stats" id="thr-stats"></div>
+      </div>
+
+      <div class="actions">
+        <button id="check-btn" class="btn-primary">Analyze message</button>
+        <button id="clear-btn" class="btn-ghost">Clear</button>
+      </div>
+    </section>
+
+    <section id="result" class="result" aria-live="polite"></section>
+
+    <section class="history" id="history-section" style="display:none">
+      <div class="hist-head">
+        <h3>Recent checks</h3>
+        <button id="hist-clear" class="btn-ghost btn-small" type="button">Clear history</button>
+      </div>
+      <div id="history-list"></div>
+    </section>
+
+    <section class="panel batch-panel" id="batch">
+      <div class="panel-head">
+        <label for="batch-text">Batch check</label>
+        <span id="batch-count" class="muted">0 messages</span>
+      </div>
+      <p class="muted">One message per line, or upload a CSV/TXT file (first column is used, maximum 200 messages). Uses the strictness slider above.</p>
+      <textarea id="batch-text" rows="6" placeholder="Free entry! Win a prize now&#10;Are we meeting after class?&#10;..."></textarea>
+      <div class="actions batch-actions">
+        <label class="btn-ghost file-btn">Upload CSV / TXT<input type="file" id="batch-file" accept=".csv,.txt,.tsv" hidden></label>
+        <button id="batch-btn" class="btn-primary" type="button">Check all</button>
+        <button id="batch-clear" class="btn-ghost" type="button">Clear</button>
+      </div>
+      <div id="batch-result"></div>
+    </section>
+
+    <section class="topwords-section" id="topwords-section">
+      <h2>What the model learned</h2>
+      <p class="sub small">The strongest words behind each decision across the whole model. Words are shown in stemmed form (e.g. "mobile" becomes "mobil").</p>
+      <div id="topwords"></div>
+    </section>
+
+    <section class="how" id="how">
+      <h2>How it works</h2>
+      <div class="how-grid">
+        <div class="how-card"><span class="num">1</span><h3>Tokenize</h3><p>Links, money and numbers become tokens, then the text is lowercased and split into words.</p></div>
+        <div class="how-card"><span class="num">2</span><h3>Remove stopwords</h3><p>Common words like "the" and "is" are dropped.</p></div>
+        <div class="how-card"><span class="num">3</span><h3>Stem</h3><p>Words are reduced to roots: "claiming" becomes "claim".</p></div>
+        <div class="how-card"><span class="num">4</span><h3>TF-IDF + Classify</h3><p>Words and character patterns become weighted numbers; the model predicts spam or ham.</p></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Follow SpamShield</p>
+    <div class="social">
+      <a class="fb" href="https://www.facebook.com/profile.php?id=61597989881740" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.2 15.7 2 14.6 2 12.1 2 10.5 3.5 10.5 6.3v2.2H8v3.6h2.5V22H14v-9.9h2.7l.4-3.6H14z"/></svg>
+        Facebook
+      </a>
+      <a class="ig" href="https://www.instagram.com/spamshieldoo" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.2-3.4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg>
+        Instagram
+      </a>
+      <a class="yt" href="https://www.youtube.com/@Spamshield1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2C.5 9.1.5 12 .5 12s0 2.9.5 4.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-4.8.5-4.8s0-2.9-.5-4.8zM9.7 15.3V8.7l5.8 3.3-5.8 3.3z"/></svg>
+        YouTube
+      </a>
+    </div>
+    Built for NLP coursework · FastAPI backend · scikit-learn · Roman Urdu data: Siddiq (2026, CC BY 4.0) + 84 hand-written examples
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="extras.js"></script>
+<script src="ocr.js"></script><script src="pwa.js"></script><script src="lang.js"></script><script src="more.js"></script><script src="bg.js"></script></body>
+</html>
